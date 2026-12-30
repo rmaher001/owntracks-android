@@ -1,0 +1,29 @@
+# Ours (rmaher001 fork, homelab-infra #1772): upstream's own unit tests, on every new deploy/app that
+# upstream-sync builds from upstream's tip and carry/bluetooth. On GitHub's machines: this repo is public,
+# and public repos never run on the homelab's own runners. Upstream's other workflows are disabled on this
+# fork, and its token here can only read.
+name: deploy/app tests
+"on":
+  push:
+    branches: [deploy/app]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-app-tests
+  cancel-in-progress: true
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # as upstream's gradle-task action, without its cache key (a secret of upstream's)
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: The app's unit tests (upstream's task app:testGmsDebugUnitTest)
+        run: ./project/gradlew -p project app:testGmsDebugUnitTest
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.parallel=true -Dorg.gradle.jvmargs='-Xmx3096M -Dkotlin.daemon.jvm.options=-Xmx2048M -Dfile.encoding=UTF-8'"
